@@ -2,15 +2,10 @@ import importlib
 import os
 import shutil
 import subprocess
-import sys
 import tempfile
 import threading
 import time
 import urllib.request
-
-HERE = os.path.dirname(os.path.abspath(__file__))
-if HERE not in sys.path:
-    sys.path.insert(0, HERE)
 
 # ---------- 설정 ----------
 SERVER_MODULE = "recognition_test"   # Flask app이 들어 있는 파일 이름 (.py 빼고)
@@ -31,15 +26,10 @@ def _find_browser():
         os.path.expandvars(r"%LOCALAPPDATA%\Google\Chrome\Application\chrome.exe"),
         r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",   # Edge도 같은 옵션 지원
         r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
-        "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
     ]
     for path in candidates:
         if os.path.exists(path):
             return path
-    for name in ("google-chrome", "chromium", "chromium-browser", "chrome"):
-        found = shutil.which(name)
-        if found:
-            return found
     return None
 
 
@@ -82,7 +72,6 @@ def start_recognition():
         "--test-type",
         f"--user-data-dir={_profile_dir}",     # 새 프로세스로 실행해서 옵션이 확실히 적용되게 함
     ])
-    return _proc
 
 
 def stop_recognition():
@@ -95,57 +84,5 @@ def stop_recognition():
         _profile_dir = None
 
 
-def get_result():
-    """{'zone': 1~9 또는 None, 'confidence': 0~1}"""
-    return dict(_server_module.latest_result)
-
-
 def get_zone():
     return _server_module.latest_result["zone"]
-
-
-# ---------------- 단독 시험용 ----------------
-if __name__ == "__main__":
-    import tkinter as tk
-
-    start_recognition()
-
-    root = tk.Tk()
-    root.title("인식 시험")
-    root.geometry("330x380+30+30")
-
-    grid = tk.Frame(root)
-    grid.pack(pady=10)
-    cells = {}
-    for z in range(1, 10):
-        lb = tk.Label(grid, text=str(z), width=6, height=3, relief="ridge",
-                      bg="white", font=("맑은 고딕", 16))
-        lb.grid(row=(z - 1) // 3, column=(z - 1) % 3)
-        cells[z] = lb
-
-    info = tk.Label(root, text="인식 대기 중...", font=("맑은 고딕", 12))
-    info.pack(pady=5)
-
-    last = {"zone": None}
-
-    def poll():
-        r = get_result()
-        zone = r["zone"]
-        for z, lb in cells.items():
-            lb.config(bg="lightgreen" if z == zone else "white")
-        if zone is None:
-            info.config(text=f"인식 없음 (신뢰도 {r['confidence'] * 100:.0f}%)")
-        else:
-            info.config(text=f"인식 구역: {zone}  (신뢰도 {r['confidence'] * 100:.0f}%)")
-        if zone != last["zone"]:
-            print("구역 변경:", last["zone"], "->", zone)
-            last["zone"] = zone
-        root.after(50, poll)
-
-    def on_close():
-        stop_recognition()
-        root.destroy()
-
-    root.protocol("WM_DELETE_WINDOW", on_close)
-    poll()
-    root.mainloop()
