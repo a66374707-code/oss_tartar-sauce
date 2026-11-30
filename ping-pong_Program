@@ -131,7 +131,7 @@ def show_game_over(): # GAME OVER 문구와 최종 점수를 그리는 함수
 canvas = tk.Canvas(root, width=SIZE, height=SIZE, bg="#111", highlightthickness=0) #생성된 창에 넣을 도화지를 720x720크기로 생성, 테두리를 없샘
 canvas.pack(fill="both", expand=True) # 도화지를 창 안에 배치, 창이 커지면 같이 커지게 한다.
 canvas.bind("<Configure>", lambda e: redraw(canvas))   # 창 크기가 바뀌어도 다시 그림
-root.bind("<Escape>", lambda e: root.destroy()) #ESC를 누르면 창이 꺼짐
+root.bind("<Escape>", lambda e: on_close()) #ESC를 누르면 창이 꺼짐 (cam 창도 같이 닫도록 on_close 사용, on_close는 맨 아래 자세 인식 연결 부분에 있음)
 
 
 #-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -141,6 +141,7 @@ arrive_min = 1.5 # 공이 도착하는데 걸리는 최소시간
 arrive_max = 3.0 # 공이 도착하는데 걸리는 최대시간
 ball_min = 0.02 # 공이 가장 작을 때의 반지름
 ball_max = 0.20 # 공이 가장 클 때의 반지름
+MISS_COSTS_LIFE = True # 공을 못 쳤을 때(놓쳤을 때) 목숨을 깎을지 여부. 자세 인식은 키를 누르지 않아서 이게 없으면 목숨이 줄지 않음. 키보드로만 할 땐 False로 바꾸면 기존 규칙 그대로
  
 ball = {"zone": 0, "start": 0.0, "arrive": 0.0, "hit": False} # zone은 공이 올 구역 번호를 나타내는거라서 처음에는 0으로 둬서 아무구역도 아니라고 표시함, hit는 공을 이미 타격판정을 했는지 표시함 
         
@@ -167,6 +168,11 @@ def ball_start():
     global game_started
     if is_over: # 게임이 끝났다면
         return # 새 공을 보내지 않음(예약돼 있던 다음 공 출발이 실행돼도 여기서 멈춤)
+    if MISS_COSTS_LIFE and game_started and not ball["hit"]: # 이전 공을 한 번도 타격판정하지 못했다면(놓침)
+        print("타격 실패 (놓침)")
+        add_lives(-1) # 목숨 감소
+        if is_over: # 마지막 목숨이 사라져서 게임이 끝났다면
+            return # 새 공을 보내지 않음
     game_started = True # 첫 공 출발 시점부터 실제 게임 시작
     ball["zone"] = random.randint(1, GRID * GRID) # 9구역중에서 랜덤으로 공이 나오게 함
     ball["arrive"] = random.uniform(arrive_min, arrive_max) # 1.5~3.0초 중에서 랜덤으로 도착하게 함
@@ -252,6 +258,40 @@ root.bind("7",lambda e: ball_hit(7))
 root.bind("8",lambda e: ball_hit(8))
 root.bind("9",lambda e: ball_hit(9))    
 # 타격 했을때 공이 나가는건 못함(일단 타격성공or실패로 출력되게만 만듦). 수정해야함 
+
+#-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+# 자세 인식 연결 부분 (recognition_launcher.py와 recognition_test.py(Flask 서버)가 이 파일과 같은 폴더에 있어야 함)
+from recognition_launcher import start_recognition, stop_recognition, get_zone
+
+pose_ready = False # 자세 인식이 정상적으로 시작되었는지
+
+def check_pose(): # 0.05초마다 인식된 구역을 확인해서, 공이 오는 구역에 서 있으면 타격 처리
+    if is_over: # 게임이 끝났다면
+        return # 더 확인하지 않음
+    zone = get_zone() # 인식된 구역 번호(1~9), 인식 없음(신뢰도 80% 미만)이면 None
+    if game_started and not ball["hit"] and zone == ball["zone"]: # 공이 오는 구역에 있고 아직 타격판정 전이라면
+        passed = time.time() - ball["start"] # 출발 후 지난 시간
+        if ball["arrive"] - 0.5 <= passed <= ball["arrive"] + 0.5: # 타격 인정 시간 안에 있을 때만
+            ball_hit(zone) # 기존 타격 판정을 그대로 사용(여기서는 항상 성공으로 처리됨)
+    root.after(50, check_pose) # 0.05초 뒤에 다시 확인
+
+def on_close(): # 게임 창을 닫을 때 cam 창과 인식 서버도 같이 정리
+    if pose_ready:
+        stop_recognition()
+    root.destroy()
+
+root.protocol("WM_DELETE_WINDOW", on_close) # 창의 X 버튼을 눌러도 on_close 실행
+root.geometry("+30+30") # 게임 창을 화면 왼쪽 위에 놓음(cam 창은 오른쪽에 뜸)
+
+try:
+    start_recognition() # Flask 서버를 켜고 cam 창을 자동으로 연다
+    pose_ready = True
+except Exception as error: # 크롬을 못 찾거나 포트가 사용 중인 경우
+    print("자세 인식을 시작하지 못했습니다. 키보드 1~9로만 진행합니다:", error)
+
+if pose_ready:
+    check_pose() # 자세 인식 확인 시작
+#-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
 root.after(1000, start_time)
 root.mainloop() # 없으면 바로 창이 꺼짐
