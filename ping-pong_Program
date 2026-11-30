@@ -2,13 +2,13 @@
 
 # 기존 찬울이가 만든 3x3 구역(1~9)을 나눈 창만 띄우는 코드
 import tkinter as tk
-from tkinter import messagebox, simpledialog, ttk  # [추가] 닉네임 입력창, 결과표에 필요
+from tkinter import messagebox, simpledialog, ttk  # 닉네임 입력창, 결과표에 필요
 import random
 import time
 
-import ranking  # [추가] ranking.py가 이 파일과 같은 폴더에 있어야 함
+import ranking  # ranking.py가 이 파일과 같은 폴더에 있어야 함
 
-FONT = "맑은 고딕"  # [추가] 랭킹 화면 글꼴
+FONT = "맑은 고딕"  # 랭킹 화면 글꼴
 
 GRID = 3 #격자를 3칸씩 나눈다는 뜻 숫자를 바꾸면 몇x몇으로 구현됨
 SIZE = 720 #창을 처음에 720×720 픽셀로 만든다는 뜻 나중에 수치는 바꾸어야 할뜻 좀더 크게
