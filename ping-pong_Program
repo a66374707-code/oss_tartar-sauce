@@ -248,22 +248,11 @@ def ball_hit(num): # 얘기한대로 0.7로 잡긴 했는데 실행해보니까 
         print("타격 실패") # 다르면 타격실패
         add_lives(-1)
         
-root.bind("1",lambda e: ball_hit(1)) # 1을 입력하면 ball_hit(num)의 num이 1이됨
-root.bind("2",lambda e: ball_hit(2))
-root.bind("3",lambda e: ball_hit(3))
-root.bind("4",lambda e: ball_hit(4))
-root.bind("5",lambda e: ball_hit(5))
-root.bind("6",lambda e: ball_hit(6))
-root.bind("7",lambda e: ball_hit(7))
-root.bind("8",lambda e: ball_hit(8))
-root.bind("9",lambda e: ball_hit(9))    
 # 타격 했을때 공이 나가는건 못함(일단 타격성공or실패로 출력되게만 만듦). 수정해야함 
 
 #-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 # 자세 인식 연결 부분 (recognition_launcher.py와 recognition_test.py(Flask 서버)가 이 파일과 같은 폴더에 있어야 함)
 from recognition_launcher import start_recognition, stop_recognition, get_zone
-
-pose_ready = False # 자세 인식이 정상적으로 시작되었는지
 
 def check_pose(): # 0.05초마다 인식된 구역을 확인해서, 공이 오는 구역에 서 있으면 타격 처리
     if is_over: # 게임이 끝났다면
@@ -276,8 +265,7 @@ def check_pose(): # 0.05초마다 인식된 구역을 확인해서, 공이 오�
     root.after(50, check_pose) # 0.05초 뒤에 다시 확인
 
 def on_close(): # 게임 창을 닫을 때 cam 창과 인식 서버도 같이 정리
-    if pose_ready:
-        stop_recognition()
+    stop_recognition()
     root.destroy()
 
 root.protocol("WM_DELETE_WINDOW", on_close) # 창의 X 버튼을 눌러도 on_close 실행
@@ -285,12 +273,12 @@ root.geometry("+30+30") # 게임 창을 화면 왼쪽 위에 놓음(cam 창은 �
 
 try:
     start_recognition() # Flask 서버를 켜고 cam 창을 자동으로 연다
-    pose_ready = True
 except Exception as error: # 크롬을 못 찾거나 포트가 사용 중인 경우
-    print("자세 인식을 시작하지 못했습니다. 키보드 1~9로만 진행합니다:", error)
+    messagebox.showerror("인식 시작 실패", f"캠이 확인되지 않습니다.\n\n{error}") # 안내창을 띄우고
+    root.destroy() # 게임 창을 닫고
+    raise SystemExit # 프로그램을 끝냄
 
-if pose_ready:
-    check_pose() # 자세 인식 확인 시작
+check_pose() # 자세 인식 확인 시작
 #-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
 root.after(1000, start_time)
