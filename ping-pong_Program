@@ -27,7 +27,7 @@ def redraw(canvas): #canvas를 받아서 격자를 그리는 함수 redraw를 �
         canvas.create_text((x1 + x2) / 2, (y1 + y2) / 2, text=str(zone), fill="white", #생성한 칸 중앙 좌표((x1 + x2) / 2, (y1 + y2) / 2)에 그 칸에 숫자를 문자로 바꾸어 흰색으로, font=(글꼴, 크기, 굵기), min(cw, ch)는 둘 중 작은 값 거기에 0.22 곱해서 칸이 커지면 같이 커진다.
                          font=("TkDefaultFont", int(min(cw, ch) * 0.22), "bold"))
             
-        if is_over: # 게임이 끝난 상태에서 창 크기를 바꾸면 위에서 전부 지워지므로 GAME OVER 문구를 다시 그림
+    if is_over: # 게임이 끝난 상태에서 창 크기를 바꾸면 위에서 전부 지워지므로 GAME OVER 문구를 다시 그림
             show_game_over()
 
 
@@ -124,7 +124,7 @@ def show_game_over(): # GAME OVER 문구와 최종 점수를 그리는 함수
     canvas.create_text(w / 2 + 3, h / 2 - size * 0.4 + 3, text="GAME OVER", fill="black",
                        font=("TkDefaultFont", size, "bold"), tags="over") # 검은색 그림자 글자를 살짝 옆에 먼저 그림(배경 위에서 잘 보이게)
     canvas.create_text(w / 2, h / 2 - size * 0.4, text="GAME OVER", fill="black",
-                       font=("TkDefaultFont", size, "bold"), tags="over") # 그 위에 빨간 글자를 그림
+                       font=("TkDefaultFont", size, "bold"), tags="over") # 그 위에 검은 글자를 그림
     canvas.create_text(w / 2, h / 2 + size * 0.7, text=f"최종 점수: {score}", fill="white",
                        font=("TkDefaultFont", int(size * 0.5), "bold"), tags="over") # 아래에 최종 점수를 표시
     
