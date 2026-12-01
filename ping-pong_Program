@@ -169,7 +169,6 @@ def ball_start():
     if is_over: # 게임이 끝났다면
         return # 새 공을 보내지 않음(예약돼 있던 다음 공 출발이 실행돼도 여기서 멈춤)
     if MISS_COSTS_LIFE and game_started and not ball["hit"]: # 이전 공을 한 번도 타격판정하지 못했다면(놓침)
-        print("타격 실패 (놓침)")
         add_lives(-1) # 목숨 감소
         if is_over: # 마지막 목숨이 사라져서 게임이 끝났다면
             return # 새 공을 보내지 않음
