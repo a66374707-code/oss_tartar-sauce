@@ -3,8 +3,44 @@ from tkinter import messagebox, simpledialog, ttk  # 닉네임 입력창, 결과
 import random
 import time
 import winsound
+import wave, struct, math, os
 
 import ranking  # ranking.py가 이 파일과 같은 폴더에 있어야 함
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+HIT_WAV = os.path.join(BASE_DIR, "pingpong_hit.wav")
+
+def make_pingpong_wav(path):
+    """낮고 통통한 '뚠' 타격음을 합성해서 wav로 저장한다."""
+    rate = 44100
+    length = 0.16                                  # 울림이 조금 남도록 길게
+    frames = bytearray()
+    lp = 0.0
+    for i in range(int(rate * length)):
+        t = i / rate
+        # 저음 중심: 시작할 때 음이 살짝 내려가면서(피치 드롭) 통통 튀는 느낌
+        f0 = 200 + 100 * math.exp(-t * 60)         # 400Hz에서 260Hz로 빠르게 내려감
+        tone = (math.sin(2 * math.pi * f0 * t) * math.exp(-t * 28)
+                + 0.4 * math.sin(2 * math.pi * f0 * 1.9 * t) * math.exp(-t * 55)
+                + 0.05 * math.sin(2 * math.pi * 1200 * t) * math.exp(-t * 120))
+        # 타격 순간 잡음: 고음을 많이 깎아서 '퍽'보다 '둥'에 가깝게
+        raw = (random.random() * 2 - 1) * math.exp(-t * 300)
+        lp += 0.06 * (raw - lp)
+        noise = lp * 4.0
+        value = max(-1.0, min(1.0, (tone + noise) * 0.8))
+        frames += struct.pack("<h", int(value * 32767))
+    with wave.open(path, "wb") as f:
+        f.setnchannels(1)
+        f.setsampwidth(2)
+        f.setframerate(rate)
+        f.writeframes(bytes(frames))
+
+if not os.path.exists(HIT_WAV):                    # 처음 실행할 때 한 번만 만듦
+    make_pingpong_wav(HIT_WAV)
+
+def play_hit():
+    winsound.PlaySound(HIT_WAV, winsound.SND_FILENAME | winsound.SND_ASYNC)
+
 
 FONT = "맑은 고딕"  # 랭킹 화면 글꼴
 
@@ -246,7 +282,7 @@ def ball_hit(num): # 얘기한대로 0.7로 잡긴 했는데 실행해보니까 
     if num == ball["zone"] and first_hit <= passed <= last_hit: # num이 공이 나오는 칸과 같고, 타격인정 시간 사이에 타격을 했다면
         print("타격 성공") # 같으면 타격성공
         add_score(10)
-        winsound.Beep(1000, 100)
+        play_hit()
     else:
         print("타격 실패") # 다르면 타격실패
         add_lives(-1)
