@@ -172,6 +172,7 @@ def ball_start():
     if is_over: # 게임이 끝났다면
         return # 새 공을 보내지 않음(예약돼 있던 다음 공 출발이 실행돼도 여기서 멈춤)
     if MISS_COSTS_LIFE and game_started and not ball["hit"]: # 이전 공을 한 번도 타격판정하지 못했다면(놓침)
+        zone_flash(ball["zone"], "red") # 공을 놓치면 칸 테두리를 빨간색으로 표시함
         add_lives(-1) # 목숨 감소
         if is_over: # 마지막 목숨이 사라져서 게임이 끝났다면
             return # 새 공을 보내지 않음
@@ -235,7 +236,13 @@ def timing_bar():
         root.after(10, timing_bar) # 0.01초 뒤에 다시 그림
     else:
         canvas.delete("bar") # 타격 인정 시간이 끝나면 바를 지움
- 
+
+def zone_flash(zone,color):
+    cx, cy,cell = zone_center(canvas,zone) # 칸의 중앙 좌표와 칸 크기
+    half = cell / 2 # 칸 중앙에서 끝까지의 거리. 즉 칸 크기의 절반
+    canvas.create_rectangle(cx - half + 4, cy - half + 4, cx + half - 4, cy + half - 4, outline=color, width=8, tags="flash") # 3X3으로 나눈 칸의 흰 테두리 안쪽에 두께가 8인 색 테두리를 그림
+    root.after(500, lambda: canvas.delete("flash")) # 0.5초 뒤에 번쩍이는 칸 테두리만 지움
+
 def ball_hit(num): # 얘기한대로 0.7로 잡긴 했는데 실행해보니까 꽤나 여유로워서 나중에 더 짧게 바꿔도 될듯-> 0.5로 수정함
     if is_over or not game_started or ball["hit"]: # 게임이 끝났거나 아직 시작 전(5초 카운트 중)이거나 공을 이미 타격판정을 했다면
         return # 입력을 무시함(점수와 목숨이 바뀌지 않게)
@@ -245,10 +252,12 @@ def ball_hit(num): # 얘기한대로 0.7로 잡긴 했는데 실행해보니까 
     last_hit = ball["arrive"] + 0.5 # 마지막 타격 인정 시간을 공이 도착 후 0.5초로 잡음
     if num == ball["zone"] and first_hit <= passed <= last_hit: # num이 공이 나오는 칸과 같고, 타격인정 시간 사이에 타격을 했다면
         print("타격 성공") # 같으면 타격성공
+        zone_flash(num, "lime") # 칸 테두리를 밝은 초록색으로 표시함
         add_score(10)
         winsound.Beep(1000, 100)
     else:
         print("타격 실패") # 다르면 타격실패
+        zone_flash(num, "red") # 칸 테두리를 빨간색으로 표시함
         add_lives(-1)
         
 # 타격 했을때 공이 나가는건 못함(일단 타격성공or실패로 출력되게만 만듦). 수정해야함 
